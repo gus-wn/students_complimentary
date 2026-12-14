@@ -8,12 +8,13 @@
 <link rel="icon" href="goals/icons/icon-192.png">
 <style>
 @font-face{font-family:"BM Kkubulim";src:url("fonts/BMkkubulim-title.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"BM Kkubulim Full";src:url("fonts/BMkkubulim.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Chosun Ilbo Myungjo";src:url("fonts/ChosunIlboMyungjo.woff") format("woff");font-display:swap}
 /* Layout: 모눈종이 위 학급 게시판 — 큰 반 이름, 아래에 바로가기 카드 */
 :root{
   --paper:#f7f9f6; --grid:#e6ece8; --sheet:#ffffff; --ink:#2b3440; --muted:#68727c; --line:#dbe2de;
   --mint:#d6ecdf; --coral:#fcebe7; --sky:#e7f0fa; --accent:#e9806e;
-  --f-display:"BM Kkubulim","Chosun Ilbo Myungjo",serif;
+  --f-display:"BM Kkubulim","BM Kkubulim Full","Chosun Ilbo Myungjo",serif;
   --f-body:"Chosun Ilbo Myungjo","Nanum Myeongjo","AppleMyungjo","Batang",serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -81,6 +82,16 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
       <span>
         <h2>ZEP 메타버스 매거진</h2>
         <p>1학기 학교 소개부터 2학기 지역 명소까지, 우리가 만든 ZEP 공간을 잡지로 엮어 발표해요.</p>
+        <span class="go">열기 →</span>
+      </span>
+    </a>
+    <a class="card" href="letter/">
+      <span class="ic" style="background:#fcf1dc">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="13" width="34" height="24" rx="2.5" fill="#fff" stroke="#c4786a" stroke-width="1.6"/><path d="M8 15l16 12 16-12" fill="none" stroke="#c4786a" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 33.5c-4-3-6-4.8-6-7.2 0-1.7 1.3-3 2.9-3 1.3 0 2.4.8 3.1 1.9.7-1.1 1.8-1.9 3.1-1.9 1.6 0 2.9 1.3 2.9 3 0 2.4-2 4.2-6 7.2z" fill="#f2b9b0"/></svg>
+      </span>
+      <span>
+        <h2>고마운 분께 편지 쓰기</h2>
+        <p>학교를 지켜 주시는 숨은 영웅께 따뜻한 감사 편지를 써요. 편지지와 글씨체를 골라 그림 파일로 저장해요.</p>
         <span class="go">열기 →</span>
       </span>
     </a>

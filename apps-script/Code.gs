@@ -19,6 +19,7 @@
  *   B3  학급 이름
  *   B4  교사용 비밀번호 (목표 트리의 '선생님 모드'에서 사용)
  *   B5  기말고사 첫날 (목표 트리에 D-day 표시)
+ *   B6  학급 암호 (누적 칭찬 기록 보기·ZEP 매거진 보기/쓰기에 필요. 비우면 암호 없이 열림)
  *
  * 알림(매일 아침 목표 알림, 한 번에 보내기)은 목표 트리의 '선생님 모드' 화면에서
  * Firebase 연결과 시각·기간·문구를 정합니다. 설정은 이 스크립트의 속성에 저장됩니다.
@@ -64,6 +65,10 @@ function setup() {
   }
   set.getRange('A5').setValue('기말고사 첫날 (D-day 표시)');
   if (set.getRange('B5').getValue() === '') set.getRange('B5').setNumberFormat('yyyy-mm-dd');
+  set.getRange('A6').setValue('학급 암호 (누적 칭찬 기록·매거진)');
+  if (String(set.getRange('B6').getValue()).trim() === '') {
+    set.getRange('B6').setNumberFormat('@').setValue(String(Math.floor(100000 + Math.random() * 900000)));
+  }
   set.setColumnWidth(1, 240);
 
   const sum = ss.getSheetByName(SUMMARY_SHEET) || ss.insertSheet(SUMMARY_SHEET);
@@ -97,13 +102,14 @@ function doGet(e) {
   if (type === 'goals') return json(publicGoals());
   if (type === 'letterPing') return json({ ok: true, letter: true });
   if (type === 'mag' || type === 'magPhoto') {
+    if (!checkClass(e.parameter.c)) return json({ ok: false, needCode: true, error: '학급 암호가 필요해요.' });
     try { return json(type === 'mag' ? magGet(e) : magPhotoGet(e)); }
     catch (err) { return json({ ok: false, error: '불러오지 못했습니다.' }); }
   }
-  return json(praiseData());
+  return json(praiseData(e && e.parameter ? e.parameter.c : ''));
 }
 
-function praiseData() {
+function praiseData(code) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const set = ss.getSheetByName(SETTING_SHEET);
   const show = set ? set.getRange('B2').getValue() === true : false;
@@ -112,7 +118,8 @@ function praiseData() {
   if (rec && rec.getLastRow() > 1) {
     const rows = rec.getRange(2, 1, rec.getLastRow() - 1, HEADERS.length).getValues();
     out.total = rows.length;
-    if (show) {
+    if (show && !checkClass(code)) out.needCode = true;
+    else if (show) {
       out.records = rows.map(r => ({
         date: fmtDate(r[1]), num: r[2], name: r[3], category: r[4], content: r[5], writer: r[6], id: r[7]
       }));
@@ -148,9 +155,9 @@ function doPost(e) {
       case 'savePushSettings': return json(savePushSettings(d));
       case 'saveFirebase': return json(saveFirebase(d));
       case 'sendNow': return json(sendNow(d));
-      case 'magSave': return json(magSave(d));
-      case 'magPhoto': return json(magPhotoSave(d));
-      case 'magPhotoDel': return json(magPhotoDel(d));
+      case 'magSave': case 'magPhoto': case 'magPhotoDel':
+        if (!checkClass(d.c)) return json({ ok: false, needCode: true, error: '학급 암호가 필요해요.' });
+        return json(d.action === 'magSave' ? magSave(d) : d.action === 'magPhoto' ? magPhotoSave(d) : magPhotoDel(d));
       case 'magTeacher': return json(magTeacher(d));
       case 'magLock': return json(magLock(d));
       case 'letterSave': return json(letterSave(d));
@@ -655,6 +662,16 @@ function checkKey(key) {
   const real = set ? String(set.getRange('B4').getValue()).trim() : '';
   const ok = real !== '' && String(key || '').trim() === real;
   if (!ok) Utilities.sleep(800); // 비밀번호 마구 넣어 보기 방지
+  return ok;
+}
+
+/** 학급 암호 확인 ('설정' B6). 비어 있으면 암호 없이 통과합니다. */
+function checkClass(code) {
+  const set = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTING_SHEET);
+  const real = set ? String(set.getRange('B6').getValue()).trim() : '';
+  if (real === '') return true;
+  const ok = String(code || '').trim() === real;
+  if (!ok) Utilities.sleep(800); // 암호 마구 넣어 보기 방지
   return ok;
 }
 

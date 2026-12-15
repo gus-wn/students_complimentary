@@ -664,6 +664,7 @@ figure{margin:0}
 </template>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../class-code.js"></script>
 <script>
 (function(){
 "use strict";
@@ -699,11 +700,14 @@ function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null
 function ssSet(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v); }catch(e){} }
 
 function api(q){
-  return fetch(SCRIPT_URL + "?" + q + "&t=" + Date.now()).then(function(r){ return r.json(); });
+  return fetch(SCRIPT_URL + "?" + q + "&c=" + encodeURIComponent(ClassCode.get()) + "&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ return d && d.needCode ? ClassCode.retry().then(function(){ return api(q); }) : d; });
 }
 function post(body){
+  body.c = ClassCode.get();
   return fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(body) })
-    .then(function(r){ return r.json(); });
+    .then(function(r){ return r.json(); })
+    .then(function(d){ return d && d.needCode ? ClassCode.retry().then(function(){ return post(body); }) : d; });
 }
 
 /* 다른 친구가 쓴 글을 화면에 넣기 전에 허용한 태그만 남깁니다 */
@@ -830,7 +834,7 @@ function send(){
 function flushBeacon(){
   if(mode !== "server" || !dirty.size || locked || !navigator.sendBeacon) return;
   try{
-    navigator.sendBeacon(SCRIPT_URL, new Blob([JSON.stringify({ action:"magSave", g:G, fields:Object.fromEntries(dirty) })], { type:"text/plain;charset=utf-8" }));
+    navigator.sendBeacon(SCRIPT_URL, new Blob([JSON.stringify({ action:"magSave", g:G, c:ClassCode.get(), fields:Object.fromEntries(dirty) })], { type:"text/plain;charset=utf-8" }));
   }catch(e){}
 }
 function setLocked(v){

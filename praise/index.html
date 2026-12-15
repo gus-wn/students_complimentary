@@ -179,6 +179,7 @@ td.content{min-width:220px;white-space:pre-wrap}
   </div>
 </div>
 
+<script src="../class-code.js"></script>
 <script>
 /* ▼ 선생님: 구글 Apps Script 웹 앱 URL을 따옴표 안에 붙여 넣으세요. */
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8S_KJD9C8eSy30PenwjBlJhPy2AVVu65_YqbErlfaCyzJHfolg3LyKBSd8_VZQqFVrg/exec";
@@ -224,8 +225,9 @@ async function load(){
   if(!SCRIPT_URL){$("setupNotice").hidden=false;loaded=true;render();return}
   $("loadNotice").hidden=true;
   try{
-    const res=await fetch(SCRIPT_URL+"?t="+Date.now());
+    const res=await fetch(SCRIPT_URL+"?c="+encodeURIComponent(ClassCode.get())+"&t="+Date.now());
     const d=await res.json();
+    if(d.needCode){await ClassCode.retry();return load()}
     showRecords=!!d.showRecords; rows=d.records||[];
     $("classLabel").textContent=d.className||"";
   }catch(_){$("loadNotice").hidden=false}

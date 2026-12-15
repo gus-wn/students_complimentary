@@ -136,6 +136,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
         <button type="button" class="btn" id="btnSave">이미지로 저장</button>
       </span>
     </div>
+    <p class="note" id="sync" aria-live="polite">받는 분(To)과 보내는 사람(From)을 쓰면 선생님께 자동으로 전달돼요.</p>
     <p class="note">쓰는 내용은 이 기기에 자동으로 보관돼요. 휴대폰에서 저장이 바로 안 되면 아래에 나오는 그림을 길게 눌러 ‘이미지 저장’을 선택하세요.</p>
     <div class="preview" id="preview"><img id="previewImg" alt="저장된 편지 이미지"></div>
   </section>
@@ -150,6 +151,8 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 var $ = function(id){ return document.getElementById(id); };
 var letter = $("letter"), body = $("body");
 var KEY = "thanks-letter-v1";
+/* 칭찬 기록부·목표 트리와 같은 구글 시트 웹 앱 */
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwTmFh_ie9AU47PoqPCwLp0Uf5uuPn3h2z-UQg9-PWqUii6dUYQtmEakhXdY3gd0x_ntw/exec";
 
 /* ---------- 편지지 4종: 캔버스로 그려 이미지 배경으로 씀 (저장 이미지에도 그대로 나옴) ---------- */
 var PAPERS = [
@@ -250,6 +253,7 @@ var state = { paper:"cozy", font:"f-basic", size:3.5, fmt:"png", to:"", body:"",
 try{ Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); }catch(e){}
 function today(){ var d = new Date(); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일"; }
 if(!state.date) state.date = today();
+if(!state.id) state.id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 /* 편지지 버튼 */
@@ -281,6 +285,7 @@ function setText(el, t){ el.textContent = t || ""; }
 setText($("to"), state.to); setText(body, state.body); setText($("date"), state.date); setText($("from"), state.from);
 apply();
 
+if(state.to && state.from) setTimeout(function(){ sendToSheet(false); }, 800);
 papersEl.addEventListener("click", function(e){ var b = e.target.closest("[data-paper]"); if(!b) return; state.paper = b.dataset.paper; persist(); apply(); });
 $("fonts").addEventListener("click", function(e){ var b = e.target.closest("[data-font]"); if(!b) return; state.font = b.dataset.font; persist(); apply(); });
 $("formats").addEventListener("click", function(e){ var b = e.target.closest("[data-fmt]"); if(!b) return; state.fmt = b.dataset.fmt; persist(); apply(); });
@@ -294,7 +299,7 @@ Object.keys(fields).forEach(function(k){
   var el = fields[k];
   el.addEventListener("input", function(){
     if(el.innerHTML === "<br>") el.innerHTML = "";
-    state[k] = el.innerText.replace(/\n$/, ""); persist(); checkFull();
+    state[k] = el.innerText.replace(/\n$/, ""); persist(); checkFull(); scheduleSync();
   });
   el.addEventListener("paste", function(e){
     e.preventDefault();
@@ -303,6 +308,41 @@ Object.keys(fields).forEach(function(k){
   });
   if(k !== "body") el.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); } });
 });
+/* 선생님 구글 시트(감사편지 탭)로 보내기: 받는 분과 보내는 사람을 다 쓰면 자동으로 */
+var syncTimer = null, lastSent = "";
+function syncStatus(t, bad){ var el = $("sync"); el.textContent = t; el.style.color = bad ? "#b4523f" : "var(--muted)"; }
+function sendToSheet(force){
+  var to = (state.to || "").trim(), from = (state.from || "").trim();
+  if(!to || !from){ syncStatus("받는 분(To)과 보내는 사람(From)을 쓰면 선생님께 자동으로 전달돼요."); return Promise.resolve(false); }
+  var payload = JSON.stringify({ action:"letterSave", id:state.id, to:to, from:from, body:state.body || "" });
+  if(!force && payload === lastSent) return Promise.resolve(true);
+  syncStatus("선생님께 전달하는 중…");
+  return checkReady().then(function(ready){
+    if(!ready) throw new Error("선생님 시트가 아직 준비 중이에요. 편지는 이 기기에 그대로 있고, 준비되면 자동으로 전달돼요.");
+    return fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:payload });
+  })
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      if(!r || !r.ok) throw new Error((r && r.error) || "fail");
+      lastSent = payload;
+      var d = new Date();
+      syncStatus("선생님께 전달됨 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + " (" + from + " → " + to + ")");
+      return true;
+    }).catch(function(e){
+      syncStatus(e && e.message && e.message !== "fail" && e.message.length < 90 && !/fetch|JSON|token|Failed/i.test(e.message) ? e.message : "선생님께 전달하지 못했어요. 인터넷 연결을 확인해 주세요. (편지는 이 기기에 그대로 있어요)", true);
+      return false;
+    });
+}
+/* 시트 코드에 감사편지 기능이 있는지 먼저 확인 (예전 코드면 칭찬 기록으로 잘못 저장될 수 있어 보내지 않음) */
+var readyP = null;
+function checkReady(){
+  if(!readyP) readyP = fetch(SCRIPT_URL + "?type=letterPing&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(r){ var ok = !!(r && r.letter); if(!ok) readyP = null; return ok; })
+    .catch(function(){ readyP = null; return false; });
+  return readyP;
+}
+function scheduleSync(){ clearTimeout(syncTimer); syncTimer = setTimeout(function(){ sendToSheet(false); }, 2500); }
+
 function checkFull(){
   $("full").textContent = body.scrollHeight > body.clientHeight + 2 ? "편지지가 가득 찼어요. 글자 크기를 줄이거나 내용을 조금 줄여 주세요. (넘친 부분은 저장되지 않아요)" : "";
 }
@@ -313,7 +353,8 @@ $("btnNew").addEventListener("click", function(){
   var b = this;
   if(!armed){ b.textContent = "한 번 더 누르면 지워져요"; armed = setTimeout(function(){ armed = null; b.textContent = "새로 쓰기"; }, 3000); return; }
   clearTimeout(armed); armed = null; b.textContent = "새로 쓰기";
-  state.to = state.body = state.from = ""; state.date = today(); persist();
+  state.to = state.body = state.from = ""; state.date = today();
+  state.id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); lastSent = ""; persist();
   setText($("to"), ""); setText(body, ""); setText($("date"), state.date); setText($("from"), "");
   $("preview").classList.remove("show"); checkFull();
 });
@@ -337,6 +378,7 @@ $("btnSave").addEventListener("click", function(){
     document.body.appendChild(a); a.click(); a.remove();
     $("previewImg").src = url; $("preview").classList.add("show");
     btn.textContent = "저장했어요!";
+    sendToSheet(true);
   }).catch(function(){
     btn.textContent = "다시 시도";
   }).then(function(){

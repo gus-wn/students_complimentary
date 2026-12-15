@@ -1,6 +1,6 @@
 /**
  * 2학년 8반 사이트 — 구글 시트 연결 코드
- * (칭찬 기록부 + 기말고사 목표 트리 + ZEP 매거진)
+ * (칭찬 기록부 + 기말고사 목표 트리 + ZEP 매거진 + 감사 편지)
  *
  * 처음 설치
  * 1. 구글 시트에서 [확장 프로그램] → [Apps Script]를 엽니다.
@@ -95,6 +95,7 @@ function setup() {
 function doGet(e) {
   const type = e && e.parameter ? e.parameter.type : '';
   if (type === 'goals') return json(publicGoals());
+  if (type === 'letterPing') return json({ ok: true, letter: true });
   if (type === 'mag' || type === 'magPhoto') {
     try { return json(type === 'mag' ? magGet(e) : magPhotoGet(e)); }
     catch (err) { return json({ ok: false, error: '불러오지 못했습니다.' }); }
@@ -152,6 +153,7 @@ function doPost(e) {
       case 'magPhotoDel': return json(magPhotoDel(d));
       case 'magTeacher': return json(magTeacher(d));
       case 'magLock': return json(magLock(d));
+      case 'letterSave': return json(letterSave(d));
       default: return json(savePraise(d)); // 칭찬 기록부 (action 없음)
     }
   } catch (err) {
@@ -470,6 +472,53 @@ function findRow(sh, id) {
   const ids = sh.getRange(2, G.id, sh.getLastRow() - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
   return 0;
+}
+
+/* ───────────── 감사 편지: 누가 누구에게 쓰는지 '감사편지' 탭에 정리 ───────────── */
+
+const LETTER_SHEET = '감사편지';
+const LETTER_HEAD = ['편지 번호', '처음 저장', '마지막 저장', '보내는 학생', '받는 분', '편지 내용', '글자 수'];
+
+function letterSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(LETTER_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LETTER_SHEET);
+    sh.getRange(1, 1, 1, LETTER_HEAD.length).setValues([LETTER_HEAD]).setFontWeight('bold').setBackground('#fcf1dc');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 110); sh.setColumnWidths(2, 2, 140); sh.setColumnWidth(4, 160); sh.setColumnWidth(5, 160); sh.setColumnWidth(6, 420);
+    sh.getRange('F:F').setWrap(true);
+  }
+  return sh;
+}
+/** 셀에 = + - @ 로 시작하는 글이 수식으로 바뀌지 않게 막음 */
+function plainCell(v, max) {
+  v = String(v == null ? '' : v).slice(0, max);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+/** 같은 기기에서 다시 저장하면 같은 줄을 고칩니다(편지 번호 기준). */
+function letterSave(d) {
+  const id = String(d.id || '');
+  if (!/^[a-z0-9]{6,24}$/.test(id)) return { ok: false, error: '편지 번호가 올바르지 않아요.' };
+  const from = plainCell(d.from, 60), to = plainCell(d.to, 60), body = plainCell(d.body, 3000);
+  if (!String(d.from || '').trim() || !String(d.to || '').trim()) return { ok: false, error: '받는 분과 보내는 사람을 모두 써 주세요.' };
+  return withLock(() => {
+    const sh = letterSheet();
+    const now = new Date();
+    const last = sh.getLastRow();
+    let row = 0;
+    if (last >= 2) {
+      const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { row = i + 2; break; }
+    }
+    const len = String(d.body || '').replace(/\s/g, '').length;
+    if (row) {
+      sh.getRange(row, 3, 1, 5).setValues([[now, from, to, body, len]]);
+    } else {
+      sh.appendRow([id, now, now, from, to, body, len]);
+    }
+    return { ok: true };
+  });
 }
 
 /* ───────────── ZEP 매거진 (조별 공동 편집) ───────────── */

@@ -1,6 +1,6 @@
 /**
  * 2학년 8반 사이트 — 구글 시트 연결 코드
- * (칭찬 기록부 + 기말고사 목표 트리 + ZEP 매거진 + 감사 편지)
+ * (칭찬 기록부 + 기말고사 목표 트리 + ZEP 매거진 + 감사 편지 + 희망 분야 조사)
  *
  * 처음 설치
  * 1. 구글 시트에서 [확장 프로그램] → [Apps Script]를 엽니다.
@@ -101,6 +101,7 @@ function doGet(e) {
   const type = e && e.parameter ? e.parameter.type : '';
   if (type === 'goals') return json(publicGoals());
   if (type === 'letterPing') return json({ ok: true, letter: true });
+  if (type === 'careerPing') return json({ ok: true, career: true });
   if (type === 'mag' || type === 'magPhoto') {
     if (!checkClass(e.parameter.c)) return json({ ok: false, needCode: true, error: '학급 암호가 필요해요.' });
     try { return json(type === 'mag' ? magGet(e) : magPhotoGet(e)); }
@@ -161,6 +162,7 @@ function doPost(e) {
       case 'magTeacher': return json(magTeacher(d));
       case 'magLock': return json(magLock(d));
       case 'letterSave': return json(letterSave(d));
+      case 'careerSave': return json(careerSave(d));
       default: return json(savePraise(d)); // 칭찬 기록부 (action 없음)
     }
   } catch (err) {
@@ -525,6 +527,54 @@ function letterSave(d) {
       sh.appendRow([id, now, now, from, to, body, len]);
     }
     return { ok: true };
+  });
+}
+
+/* ───────────── 희망 분야 조사: '희망분야' 탭에 학번 순으로 정리 ───────────── */
+
+const CAREER_SHEET = '희망분야';
+const CAREER_HEAD = ['학번', '이름', '희망 분야', '처음 제출', '마지막 제출'];
+
+function careerSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(CAREER_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(CAREER_SHEET);
+    sh.getRange(1, 1, 1, CAREER_HEAD.length).setValues([CAREER_HEAD]).setFontWeight('bold').setBackground('#e7f0fa');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 80); sh.setColumnWidth(2, 90); sh.setColumnWidth(3, 360); sh.setColumnWidths(4, 2, 140);
+    sh.getRange('C:C').setWrap(true);
+  }
+  return sh;
+}
+/** 같은 학번으로 다시 내면 그 줄을 고칩니다. 새 학번은 학번 순서에 맞춰 들어갑니다. */
+function careerSave(d) {
+  const num = String(d.num || '').trim();
+  if (!/^\d{5}$/.test(num)) return { ok: false, error: '학번은 숫자 5자리로 써 주세요. (예: 20801)' };
+  const name = plainCell(String(d.name || '').trim(), 20);
+  const field = plainCell(String(d.field || '').trim(), 300);
+  if (!name) return { ok: false, error: '이름을 써 주세요.' };
+  if (!field) return { ok: false, error: '희망 분야를 써 주세요.' };
+  return withLock(() => {
+    const sh = careerSheet();
+    sh.getRange('A:A').setNumberFormat('@');
+    const now = new Date();
+    const last = sh.getLastRow();
+    const nums = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
+    const at = nums.indexOf(num);
+    if (at >= 0) {
+      sh.getRange(at + 2, 2, 1, 2).setValues([[name, field]]);
+      sh.getRange(at + 2, 5).setValue(now);
+      return { ok: true, updated: true };
+    }
+    let pos = nums.findIndex(n => n > num);
+    if (pos < 0) {
+      sh.appendRow([num, name, field, now, now]);
+    } else {
+      sh.insertRowBefore(pos + 2);
+      sh.getRange(pos + 2, 1, 1, 5).setValues([[num, name, field, now, now]]);
+    }
+    return { ok: true, updated: false };
   });
 }
 

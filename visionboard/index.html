@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="2027 비전보드">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='3' fill='%23fff' stroke='%232f3a46'/%3E%3Crect x='7' y='5' width='8' height='10' fill='%23f7d3dc'/%3E%3Crect x='17' y='5' width='8' height='6' fill='%23d0e4f6'/%3E%3Crect x='17' y='13' width='8' height='14' fill='%23fae8b4'/%3E%3Crect x='7' y='17' width='8' height='10' fill='%23cdeadb'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -30,6 +30,7 @@
         <button class="btn primary" id="addPhotos">사진 여러 장 넣기</button>
         <button class="btn" id="shuffle1">다시 섞기</button>
         <button class="btn" id="decorate">꾸미기</button>
+        <button class="btn" id="stick1">스티커 붙이기</button>
       </div>
       <h2>뒷장</h2>
       <p><span id="backCount"></span> 필요 없는 장은 눈 모양을 눌러 빼세요.</p>
@@ -62,8 +63,10 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="files" accept="image/*" multiple hidden>
+<input type="file" id="sheetFile" accept="image/png,image/webp,image/*" hidden>
 <input type="file" id="restore" accept=".json,application/json" hidden>
-<script src="pages.js"></script>
-<script src="app.js"></script>
+<script src="pages.js?v=3"></script>
+<script src="stickers.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

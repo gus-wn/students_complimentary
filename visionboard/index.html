@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>나의 2027 비전보드</title>
+<meta name="theme-color" content="#f8fafb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="2027 비전보드">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='3' fill='%23fff' stroke='%232f3a46'/%3E%3Crect x='7' y='5' width='8' height='10' fill='%23f7d3dc'/%3E%3Crect x='17' y='5' width='8' height='6' fill='%23d0e4f6'/%3E%3Crect x='17' y='13' width='8' height='14' fill='%23fae8b4'/%3E%3Crect x='7' y='17' width='8' height='10' fill='%23cdeadb'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>나의 2027 비전보드</h1>
+      <p class="sub">앞장엔 사진 콜라주, 뒷장엔 한 해 계획. 종이를 누르면 채울 수 있어요.</p>
+    </div>
+    <button class="btn" id="menuBtn">백업 · 초기화</button>
+  </header>
+
+  <section class="front" aria-labelledby="frontH">
+    <button class="sheet" id="frontSheet" aria-label="앞장 비전보드 꾸미기"><canvas id="frontCv"></canvas></button>
+    <div class="front-side">
+      <h2 id="frontH">앞장 · 비전보드</h2>
+      <p>되고 싶은 나, 가고 싶은 곳, 갖고 싶은 것. 사진을 여러 장 한꺼번에 고르면 자동으로 배치돼요.</p>
+      <div class="row">
+        <button class="btn primary" id="addPhotos">사진 여러 장 넣기</button>
+        <button class="btn" id="shuffle1">다시 섞기</button>
+        <button class="btn" id="decorate">꾸미기</button>
+      </div>
+      <h2>뒷장</h2>
+      <p><span id="backCount"></span> 필요 없는 장은 눈 모양을 눌러 빼세요.</p>
+      <div class="row"><button class="btn" id="startFill">첫 장부터 차례로 채우기</button></div>
+      <p class="note">사진과 글은 이 기기의 브라우저에만 저장돼요. 링크를 아는 다른 사람에게는 빈 비전보드만 보입니다.</p>
+    </div>
+  </section>
+
+  <section aria-label="뒷장"><div class="pages" id="pages"></div></section>
+</div>
+
+<div class="dock">
+  <button class="btn primary" data-x="pdf">PDF로 저장</button>
+  <button class="btn" data-x="img">이미지로 저장</button>
+</div>
+
+<dialog id="ed" aria-labelledby="edName">
+  <div class="ed-top">
+    <button class="btn" id="edClose">완료</button>
+    <strong id="edName"></strong>
+    <span class="nav"><button class="btn" id="edPrev" aria-label="이전 장">‹</button><button class="btn" id="edNext" aria-label="다음 장">›</button></span>
+  </div>
+  <div class="ed-body">
+    <div class="ed-view"><canvas id="edCv"></canvas></div>
+    <div class="ed-form" id="edForm"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg"><div class="small" id="dlgBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="files" accept="image/*" multiple hidden>
+<input type="file" id="restore" accept=".json,application/json" hidden>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

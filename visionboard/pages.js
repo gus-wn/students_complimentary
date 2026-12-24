@@ -76,12 +76,12 @@ const PAGES=[
   d.photo('p',M+10,870,190,150,{pola:1,rot:-.035,col:'sky'});
   d.box(M+250,866,CW-250,170,{f:C.butter[0],s:C.butter[1],r:3});d.text('올해를 한 문장으로',M+272,900,{z:21,k:'t',c:C.butter[1]});d.fp('one',M+272,914,CW-294,108,{z:21,mid:1})}},
 
-{id:'promise',name:'나와의 약속',fields:[rows('r',6,[['t','약속',['밤 12시 전에 눕기','하루 한 번 하늘 보기','물건 하나 사면 하나 비우기','미루고 싶을 땐 5분만 해 보기','일요일 저녁은 비워 두기','잘한 일은 소리 내어 칭찬하기']]]),T('name','약속하는 사람','이름')],
- draw(d){d.head('나와의 약속','많이 말고, 꼭 지킬 것만','pink','ribbon');
-  for(let i=0;i<6;i++){const y=196+i*118,col=CK[i];d.box(M,y,CW,98,{f:'#fff',r:10,s:C[col][1]});const c=d.c;c.save();c.beginPath();c.roundRect(M,y,104,98,[10,0,0,10]);c.fillStyle=C[col][0];c.fill();c.restore();
-   d.ln(M+104,y+8,M+104,y+90,C[col][1],1.3,[2,6]);d.text(String(i+1),M+52,y+51,{a:'center',bl:'middle',z:44,k:'t',c:C[col][1]});d.fp(`r${i}_t`,M+130,y+12,CW-156,74,{z:22,mid:1});
-   for(const yy of [y,y+98]){c.beginPath();c.arc(M+104,yy,8,yy===y?0:Math.PI,yy===y?Math.PI:0);c.fillStyle='#fff';c.fill();c.strokeStyle=C[col][1];c.stroke()}}
-  d.text('2027년의 내가 지키겠습니다.',M,960,{z:19});d.ln(W-M-250,1010,W-M,1010,INK);d.f('name',W-M-160,1000,{a:'center',z:24,k:'t',max:150});d.text('(서명)',W-M-4,1000,{a:'right',z:15,c:MUTE})}},
+{id:'promise',name:'나와의 약속',fields:[rows('a',5,[['t','실망한 행동',['할 일을 알면서 미룬 것','피곤하다고 말투가 날카로웠던 것','힘든데 괜찮다고 한 것','사 놓고 안 쓴 것들','자기 전까지 휴대폰 본 것']]],'2026년 나에게 실망한 행동'),rows('b',5,[['t','고쳐야 할 모습',['생각나면 5분 안에 시작하기','대답하기 전에 한 번 숨 쉬기','어려운 부탁은 거절하기','사기 전에 하루 기다리기','휴대폰은 거실에 두고 자기']]],'2027년 내가 고쳐야 할 모습'),T('name','약속하는 사람','이름')],
+ draw(d){d.head('나와의 약속','아쉬웠던 나를 돌아보고, 달라질 나와 약속하기','pink','ribbon');const c=d.c;
+  [['a','2026년 나에게 실망한 행동',204,'lilac'],['b','2027년 내가 고쳐야 할 모습',610,'pink']].forEach(([k,l,y0,hc],q)=>{d.sub(l,M,y0,hc);
+   for(let i=0;i<5;i++){const y=y0+20+i*68,p=q?C[CK[i]]:['#eceff2','#7d8994'];d.box(M,y,CW,56,{f:'#fff',r:8,s:p[1]});c.save();c.beginPath();c.roundRect(M,y,70,56,[8,0,0,8]);c.fillStyle=p[0];c.fill();c.restore();
+    d.ln(M+70,y+6,M+70,y+50,p[1],1.3,[2,6]);d.text(String(i+1),M+35,y+30,{a:'center',bl:'middle',z:32,k:'t',c:p[1]});d.fp(`${k}${i}_t`,M+90,y+3,CW-110,50,{z:20,mid:1})}});
+  d.text('2027년의 내가 지키겠습니다.',M,1024,{z:19});d.ln(W-M-250,1034,W-M,1034,INK);d.f('name',W-M-160,1024,{a:'center',z:24,k:'t',max:150});d.text('(서명)',W-M-4,1024,{a:'right',z:15,c:MUTE})}},
 
 {id:'word',name:'올해의 단어',fields:[T('w','단어 (1~4글자)','꾸준'),A('q1','이 단어를 고른 이유','시작은 늘 잘하는데 끝까지 가 본 적이 드물어서'),A('q2','이 단어가 필요한 순간','하루 빼먹고 그냥 그만두고 싶어질 때'),A('q3','이 단어대로 산다면','작아도 매일 하는 게 하나 생긴다')],
  draw(d){d.head('올해의 단어','흔들릴 때 돌아올 한 단어','butter','star');const c=d.c;d.circ(W/2,392,196,C.butter[0]);c.save();c.setLineDash([3,7]);d.circ(W/2,392,208,null,C.butter[1]);c.restore();
